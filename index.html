@@ -47,10 +47,18 @@ body.full{padding-left:0;padding-right:0}
 body.full h1,body.full #opts,body.full #moves{display:none}
 body.full main{max-width:min(100%,calc(100vh - 270px))}
 body.full .row,body.full .tray,body.full #status{margin-left:8px;margin-right:8px}
+.pc svg{padding:8%}
+.pc{filter:drop-shadow(0 2px 1px #0007)}
+.tray{display:grid;grid-template-columns:82px 1fr;align-items:center;height:44px;min-height:0;padding:0 10px;border-radius:10px;background:#a8957f;color:#1d1611}
+.tray b{margin:0;font-size:14px;white-space:nowrap}
+.tray span{display:flex;align-items:center;min-width:0;overflow:hidden}
+.tray svg{flex:none;width:25px;height:25px}
+.tray svg.same{margin-left:-14px}
+body.full .tray{margin-left:8px;margin-right:8px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#d8c29a"/><stop offset=".4" stop-color="#fff8e6"/><stop offset="1" stop-color="#b99c6c"/></linearGradient><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#141010"/><stop offset=".4" stop-color="#4a4240"/><stop offset="1" stop-color="#050403"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#e9e4da"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#dcd6ca"/></linearGradient><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#44403c"/><stop offset=".4" stop-color="#5d5853"/><stop offset="1" stop-color="#393532"/></linearGradient></defs></svg>
 <main>
 <h1>Шахматы</h1>
 <div class="row" id="opts">
@@ -219,13 +227,13 @@ function result(){
 const SH={
 p:'<circle cx="50" cy="31" r="13"/><ellipse cx="50" cy="46" rx="17" ry="5"/><path d="M42 49h16q0 16 10 28H32q10-12 10-28z"/>',
 r:'<path d="M28 18h10v8h7v-8h10v8h7v-8h10v20l-8 7 3 32H33l3-32-8-7z"/>',
-n:'<path d="M32 77c0-17 18-21 17-33L35 53q-10 3-11-7l17-22 3-13 10 10c20 5 26 32 14 56z"/><circle cx="46" cy="31" r="3" fill="#8a6a45"/>',
+n:'<path d="M32 77c0-17 18-21 17-33L35 53q-10 3-11-7l17-22 3-13 10 10c20 5 26 32 14 56z"/><circle cx="46" cy="31" r="3" fill="#8d857c"/>',
 b:'<circle cx="50" cy="13" r="5"/><path d="M50 18C71 32 68 49 59 57H41C32 49 29 32 50 18z"/><path d="M55 29L45 43" fill="none"/><rect x="36" y="56" width="28" height="7" rx="3"/><path d="M43 63h14q1 9 9 14H34q8-5 9-14z"/>',
 q:'<path d="M23 27l14 23 3-30 10 27 10-27 3 30 14-23-10 50H33z"/><circle cx="23" cy="24" r="5"/><circle cx="40" cy="18" r="5"/><circle cx="60" cy="18" r="5"/><circle cx="77" cy="24" r="5"/>',
 k:'<path d="M46 5h8v7h8v8h-8v10h-8V20h-8v-8h8z"/><path d="M50 32c8-11 31-7 27 11q-3 12-13 20l3 14H33l3-14q-10-8-13-20c-4-18 19-22 27-11z"/>'};
 function svg(p){
  const w=col(p)=='w';
- return `<svg viewBox="0 0 100 100" fill="url(#${w?'gw':'gb'})" stroke="${w?'#4a3218':'#c09a6c'}" stroke-width="2" stroke-linejoin="round">${SH[p.toLowerCase()]}<rect x="29" y="76" width="42" height="9" rx="4"/><path d="M21 94q0-8 9-9h40q9 1 9 9z"/></svg>`;
+ return `<svg viewBox="0 0 100 100" fill="url(#${w?'gw':'gb'})" stroke="${w?'#4a4239':'#1b1816'}" stroke-width="3" stroke-linejoin="round">${SH[p.toLowerCase()]}<rect x="29" y="76" width="42" height="9" rx="4"/><path d="M21 94q0-8 9-9h40q9 1 9 9z"/></svg>`;
 }
 function wood(){
  const c=document.createElement('canvas');c.width=c.height=800;const x=c.getContext('2d');
@@ -248,8 +256,8 @@ function wood(){
 function extras(){
  const lost={w:[],b:[]};
  for(let k=1;k<hist.length;k++){const s=hist[k-1].s,m=hist[k].m,p=m.ep?(s.t=='w'?'p':'P'):s.b[m.t];if(p)lost[col(p)].push(p)}
- const tray=(id,name,a)=>$(id).innerHTML='<b>'+name+'</b>'+a.sort((x,y)=>VAL[x.toLowerCase()]-VAL[y.toLowerCase()]).map(p=>svg(p)).join('');
- tray('top','Бот съел:',lost[me]);tray('bot','Вы съели:',lost[me=='w'?'b':'w']);
+ const tray=(id,name,a)=>$(id).innerHTML='<b>'+name+'</b><span>'+a.sort((x,y)=>VAL[x.toLowerCase()]-VAL[y.toLowerCase()]).map((p,i,l)=>i&&l[i-1]==p?svg(p).replace('<svg ','<svg class="same" '):svg(p)).join('')+'</span>';
+ tray('top','Бот съел',lost[me]);tray('bot','Вы съели',lost[me=='w'?'b':'w']);
  $('end').hidden=!over;
  if(over){$('title').textContent=over.includes('Вы победили')?'Вы выиграли!':over.includes('Бот')?'Вы проиграли':'Ничья';$('why').textContent=over}
 }
