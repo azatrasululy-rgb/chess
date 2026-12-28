@@ -32,20 +32,38 @@ select,button{font:inherit;color:var(--ink);background:var(--card);border:1px so
 #moves{background:var(--card);border-radius:8px;padding:8px;max-height:110px;overflow:auto;font-size:14px;line-height:1.7}
 #promo{display:none}
 #promo button{height:64px;position:relative;background:#6a5140}
+#wrap{padding:0;border-radius:2px;background:none}
+.sq.last{box-shadow:inset 0 0 0 100px #f5e65a66}
+.sq.sel{box-shadow:inset 0 0 0 100px #f5e65a99}
+.sq.to::after{background:#0005}
+.sq.to.cap::after{inset:3%;width:auto;height:auto;background:none;border:5px solid #0005}
+.tray{display:flex;flex-wrap:wrap;align-items:center;min-height:34px;margin:6px 0;padding:2px 8px;border-radius:6px;background:#75695d}
+.tray b{font-size:14px;margin-right:6px}
+.tray svg{width:26px;height:26px}
+#end{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000a;text-align:center;padding:16px}
+#title{font:700 40px Georgia,serif}
+#end button{flex:none;background:#b9813f;color:#140d08;font-weight:700;border:0;padding:14px 26px}
+body.full{padding-left:0;padding-right:0}
+body.full h1,body.full #opts,body.full #moves{display:none}
+body.full main{max-width:min(100%,calc(100vh - 270px))}
+body.full .row,body.full .tray,body.full #status{margin-left:8px;margin-right:8px}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#d8c29a"/><stop offset=".4" stop-color="#fff8e6"/><stop offset="1" stop-color="#b99c6c"/></linearGradient><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#141010"/><stop offset=".4" stop-color="#4a4240"/><stop offset="1" stop-color="#050403"/></linearGradient></defs></svg>
 <main>
 <h1>Шахматы</h1>
-<div class="row">
+<div class="row" id="opts">
 <select id="level" aria-label="Уровень бота">
 <option value="0">1. Новичок</option><option value="1">2. Ученик</option><option value="2" selected>3. Любитель</option>
 <option value="3">4. Опытный</option><option value="4">5. Сильный</option><option value="5">6. Мастер</option>
 </select>
 <select id="color" aria-label="Ваш цвет"><option value="w">Играю белыми</option><option value="b">Играю чёрными</option></select>
 </div>
-<div id="wrap"><div id="board"></div><button id="start">Начать игру</button></div>
+<div class="tray" id="top"></div>
+<div id="wrap"><div id="board"></div><button id="start">Начать игру</button><div id="end" hidden><div id="title" role="alert"></div><div id="why"></div><button id="again">Новая игра</button></div></div>
+<div class="tray" id="bot"></div>
+<div class="row"><button id="full">На весь экран</button></div>
 <div id="status" aria-live="polite"></div>
 <div class="row" id="promo"></div>
 <div class="row"><button id="new">Новая игра</button><button id="undo">Отменить ход</button><button id="hint">Подсказка</button></div>
@@ -212,17 +230,28 @@ function svg(p){
 function wood(){
  const c=document.createElement('canvas');c.width=c.height=800;const x=c.getContext('2d');
  for(let i=0;i<64;i++){
-  const X=(i&7)*100,Y=(i>>3)*100,dark=((i&7)+(i>>3))%2;
+  const f=i&7,r=i>>3,X=f*100,Y=r*100,dark=(f+r)%2;
   x.save();x.beginPath();x.rect(X,Y,100,100);x.clip();
-  x.fillStyle=dark?'#1d130e':'#6e5341';x.fillRect(X,Y,100,100);
-  for(let k=0;k<45;k++){
-   const y=Y+Math.random()*100,a=Math.random()*8-4;
-   x.strokeStyle=Math.random()<.5?`rgba(0,0,0,${Math.random()*.35})`:`rgba(190,140,95,${Math.random()*(dark?.13:.22)})`;
-   x.lineWidth=Math.random()*2.5+.3;x.beginPath();x.moveTo(X,y);x.bezierCurveTo(X+33,y+a,X+66,y-a,X+100,y+a/2);x.stroke();
+  x.fillStyle=dark?'#966a41':'#d3ae77';x.fillRect(X,Y,100,100);
+  for(let k=0;k<70;k++){
+   const q=X+Math.random()*100,a=Math.random()*10-5;
+   x.strokeStyle=Math.random()<.55?`rgba(85,48,18,${Math.random()*.22})`:`rgba(255,226,170,${Math.random()*.2})`;
+   x.lineWidth=Math.random()*2+.4;x.beginPath();x.moveTo(q,Y);x.bezierCurveTo(q+a,Y+33,q-a,Y+66,q+a/2,Y+100);x.stroke();
   }
-  x.strokeStyle='#0007';x.lineWidth=2;x.strokeRect(X,Y,100,100);x.restore();
+  x.fillStyle=dark?'#f0d5a4':'#75502c';x.font='bold 19px system-ui,sans-serif';
+  if(!f)x.fillText(me=='w'?8-r:r+1,X+4,Y+20);
+  if(r==7)x.fillText('abcdefgh'[me=='w'?f:7-f],X+85,Y+94);
+  x.restore();
  }
  $('board').style.backgroundImage=`url(${c.toDataURL()})`;
+}
+function extras(){
+ const lost={w:[],b:[]};
+ for(let k=1;k<hist.length;k++){const s=hist[k-1].s,m=hist[k].m,p=m.ep?(s.t=='w'?'p':'P'):s.b[m.t];if(p)lost[col(p)].push(p)}
+ const tray=(id,name,a)=>$(id).innerHTML='<b>'+name+'</b>'+a.sort((x,y)=>VAL[x.toLowerCase()]-VAL[y.toLowerCase()]).map(p=>svg(p)).join('');
+ tray('top','Бот съел:',lost[me]);tray('bot','Вы съели:',lost[me=='w'?'b':'w']);
+ $('end').hidden=!over;
+ if(over){$('title').textContent=over.includes('Вы победили')?'Вы выиграли!':over.includes('Бот')?'Вы проиграли':'Ничья';$('why').textContent=over}
 }
 let started=false,drag=null,ac,buf;
 function audio(){
@@ -273,7 +302,7 @@ function draw(){
  $('start').hidden=started;
  $('status').textContent=!started?'Выберите уровень и нажмите «Начать игру».':over||(busy?'Бот думает…':king>=0?'Шах! Ваш ход.':'Ваш ход.');
  $('moves').textContent=log.map((t,i)=>(i%2?'':(i/2+1)+'. ')+t).join(' ');
- $('moves').scrollTop=1e6;
+ $('moves').scrollTop=1e6;extras();
 }
 const ready=()=>started&&!busy&&!over&&cur().t==me;
 function tryMove(f,t,dragged){
@@ -323,8 +352,10 @@ bd.onpointerup=e=>{
 bd.onpointercancel=()=>{endDrag();draw()};
 function newGame(){
  endDrag();game++;me=$('color').value;hist=[{s:start(),m:null}];log=[];sel=-1;last=hint=null;busy=false;over='';started=false;
- $('promo').style.display='none';draw();
+ $('promo').style.display='none';wood();draw();
 }
+$('again').onclick=newGame;
+$('full').onclick=()=>{$('full').textContent=document.body.classList.toggle('full')?'Обычный вид':'На весь экран';scrollTo(0,0)};
 $('start').onclick=()=>{audio();started=true;draw();botTurn()};
 $('new').onclick=$('color').onchange=newGame;
 $('undo').onclick=()=>{
@@ -337,7 +368,7 @@ $('hint').onclick=()=>{
  if(!ready())return;const id=game,len=hist.length;busy=true;draw();
  setTimeout(()=>{if(id!=game||len!=hist.length)return;hint=choose(cur(),4,counts());busy=false;draw()},100);
 };
-wood();newGame();
+newGame();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
