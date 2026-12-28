@@ -55,6 +55,10 @@ body.full .row,body.full .tray,body.full #status{margin-left:8px;margin-right:8p
 .tray svg{flex:none;width:25px;height:25px}
 .tray svg.same{margin-left:-14px}
 body.full .tray{margin-left:8px;margin-right:8px}
+#board .pc svg{transition:transform .35s}
+#board.flip .pc svg,.ghost.rot svg,#promo.rot svg{transform:rotate(180deg)}
+body.two #color{display:none}
+body.two #top{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -64,7 +68,7 @@ body.full .tray{margin-left:8px;margin-right:8px}
 <div class="row" id="opts">
 <select id="level" aria-label="Уровень бота">
 <option value="0">1. Новичок</option><option value="1">2. Ученик</option><option value="2" selected>3. Любитель</option>
-<option value="3">4. Опытный</option><option value="4">5. Сильный</option><option value="5">6. Мастер</option>
+<option value="3">4. Опытный</option><option value="4">5. Сильный</option><option value="5">6. Мастер</option><option value="two">Вдвоём на телефоне</option>
 </select>
 <select id="color" aria-label="Ваш цвет"><option value="w">Играю белыми</option><option value="b">Играю чёрными</option></select>
 </div>
@@ -217,7 +221,7 @@ function note(s,m){
 }
 function result(){
  const s=cur();
- if(!legal(s).length)return inCheck(s,s.t)?(s.t==me?'Мат. Бот победил.':'Мат. Вы победили!'):'Пат. Ничья.';
+ if(!legal(s).length)return inCheck(s,s.t)?(two()?(s.t=='w'?'Мат. Победили чёрные.':'Мат. Победили белые.'):s.t==me?'Мат. Бот победил.':'Мат. Вы победили!'):'Пат. Ничья.';
  if(s.half>=100)return'Ничья: 50 ходов без взятий и ходов пешек.';
  if(counts()[key(s)]>=3)return'Ничья: троекратное повторение.';
  const rest=s.b.filter(p=>p&&p.toLowerCase()!='k');
@@ -257,9 +261,12 @@ function extras(){
  const lost={w:[],b:[]};
  for(let k=1;k<hist.length;k++){const s=hist[k-1].s,m=hist[k].m,p=m.ep?(s.t=='w'?'p':'P'):s.b[m.t];if(p)lost[col(p)].push(p)}
  const tray=(id,name,a)=>$(id).innerHTML='<b>'+name+'</b><span>'+a.sort((x,y)=>VAL[x.toLowerCase()]-VAL[y.toLowerCase()]).map((p,i,l)=>i&&l[i-1]==p?svg(p).replace('<svg ','<svg class="same" '):svg(p)).join('')+'</span>';
- tray('top','Бот съел',lost[me]);tray('bot','Вы съели',lost[me=='w'?'b':'w']);
+ tray('top',two()?'Чёрные':'Бот съел',lost[me]);tray('bot',two()?'Белые':'Вы съели',lost[me=='w'?'b':'w']);
+ $('end').style.transform=over.includes('чёрные')?'rotate(180deg)':'';
+ if(two()&&started&&!over)$('status').textContent=(inCheck(cur(),cur().t)?'Шах! ':'')+(cur().t=='w'?'Ход белых':'Ход чёрных');
+ const turn=started&&flipped();clearTimeout(flipTimer);flipTimer=setTimeout(()=>$('board').classList.toggle('flip',turn),320);
  $('end').hidden=!over;
- if(over){$('title').textContent=over.includes('Вы победили')?'Вы выиграли!':over.includes('Бот')?'Вы проиграли':'Ничья';$('why').textContent=over}
+ if(over){$('title').textContent=over.includes('Победили')?over.slice(5,-1)+'!':over.includes('Вы победили')?'Вы выиграли!':over.includes('Бот')?'Вы проиграли':'Ничья';$('why').textContent=over}
 }
 let started=false,drag=null,ac,buf;
 function audio(){
@@ -291,7 +298,7 @@ function play(m,dragged){
  if(m.cs)anim(m.t>m.f?m.f+3:m.f-4,m.t>m.f?m.f+1:m.f-1);
 }
 function botTurn(){
- if(over||!started||cur().t==me)return;
+ if(over||!started||two()||cur().t==me)return;
  busy=true;draw();const id=game;
  setTimeout(()=>{if(id!=game)return;const m=choose(cur(),+$('level').value,counts());busy=false;play(m)},600);
 }
@@ -304,7 +311,7 @@ function draw(){
   d.className='sq'+(last&&(i==last.f||i==last.t)?' last':'')+(i==sel?' sel':'')+(i==king?' chk':'')+(hint&&(i==hint.f||i==hint.t)?' hint':'')+(to.includes(i)?' to':'')+(p?' cap':'');
   d.setAttribute('aria-label',sqName(i)+(p?' '+(col(p)=='w'?'белая ':'чёрная ')+(RU[p.toLowerCase()]||'пешка'):''));
   if(p)d.innerHTML='<span class="pc">'+svg(p)+'</span>';
-  d.onclick=e=>{if(e.detail||!ready())return;if(col(cur().b[i])==me){sel=i;draw()}else tryMove(sel,i)};
+  d.onclick=e=>{if(e.detail||!ready())return;if(col(cur().b[i])==side()){sel=i;draw()}else tryMove(sel,i)};
   el.append(d);
  }
  $('start').hidden=started;
@@ -312,13 +319,16 @@ function draw(){
  $('moves').textContent=log.map((t,i)=>(i%2?'':(i/2+1)+'. ')+t).join(' ');
  $('moves').scrollTop=1e6;extras();
 }
-const ready=()=>started&&!busy&&!over&&cur().t==me;
+const two=()=>$('level').value=='two',side=()=>two()?cur().t:me,flipped=()=>two()&&cur().t=='b';
+let wasTwo=false,flipTimer;
+const ready=()=>started&&!busy&&!over&&cur().t==side();
+$('level').onchange=()=>{if(two()!=wasTwo)newGame()};
 function tryMove(f,t,dragged){
  const ms=legal(cur()).filter(m=>m.f==f&&m.t==t),box=$('promo');box.style.display='none';
  if(!ms.length)return false;
  if(!ms[0].pr){play(ms[0],dragged);botTurn();return true}
- box.textContent='';box.style.display='flex';
- for(const m of ms){const b=document.createElement('button');b.innerHTML='<span class="pc">'+svg(me=='w'?m.pr.toUpperCase():m.pr)+'</span>';b.onclick=()=>{box.style.display='none';play(m);botTurn()};box.append(b)}
+ box.textContent='';box.style.display='flex';box.classList.toggle('rot',flipped());
+ for(const m of ms){const b=document.createElement('button');b.innerHTML='<span class="pc">'+svg(side()=='w'?m.pr.toUpperCase():m.pr)+'</span>';b.onclick=()=>{box.style.display='none';play(m);botTurn()};box.append(b)}
  draw();return true;
 }
 const bd=$('board');
@@ -330,7 +340,7 @@ function endDrag(){
 bd.onpointerdown=e=>{
  if(!ready()||drag)return;e.preventDefault();audio();
  const i=sqAt(e.clientX,e.clientY);if(i<0)return;
- const own=col(cur().b[i])==me;
+ const own=col(cur().b[i])==side();
  drag={i,own,was:sel==i,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};
  bd.setPointerCapture(e.pointerId);
  if(own){sel=i;$('promo').style.display='none';draw()}
@@ -341,17 +351,17 @@ bd.onpointermove=e=>{
  if(!d.g){
   if(Math.hypot(x-d.x,y-d.y)<8)return;
   const src=bd.children[view(d.i)].firstElementChild;
-  d.g=src.cloneNode(true);d.g.classList.add('ghost');d.g.style.width=d.g.style.height=w+'px';document.body.append(d.g);src.style.opacity=.2;
+  d.g=src.cloneNode(true);d.g.classList.add('ghost');d.g.classList.toggle('rot',flipped());d.g.style.width=d.g.style.height=w+'px';document.body.append(d.g);src.style.opacity=.2;
   if(ac){d.snd=ac.createBufferSource();d.snd.buffer=buf;d.snd.loop=true;const fl=ac.createBiquadFilter();fl.type='bandpass';fl.frequency.value=1500;d.gain=ac.createGain();d.gain.gain.value=0;d.snd.connect(fl);fl.connect(d.gain);d.gain.connect(ac.destination);d.snd.start()}
  }
- d.g.style.left=x-w/2+'px';d.g.style.top=y-w*.75+'px';
+ d.g.style.left=x-w/2+'px';d.g.style.top=y-w*(flipped()?.25:.75)+'px';
  if(d.gain){const t=ac.currentTime;d.gain.gain.cancelScheduledValues(t);d.gain.gain.setTargetAtTime(Math.min(.35,Math.hypot(x-d.px,y-d.py)/40),t,.02);d.gain.gain.setTargetAtTime(0,t+.06,.04)}
  d.px=x;d.py=y;
- const o=sqAt(x,y-w*.25);[...bd.children].forEach((c,k)=>c.classList.toggle('over',view(k)==o));
+ const o=sqAt(x,y+(flipped()?w:-w)*.25);[...bd.children].forEach((c,k)=>c.classList.toggle('over',view(k)==o));
 };
 bd.onpointerup=e=>{
  const d=drag;if(!d)return;
- const moved=!!d.g,i=sqAt(e.clientX,e.clientY-(moved?bd.offsetWidth/32:0));
+ const moved=!!d.g,i=sqAt(e.clientX,e.clientY+(moved?(flipped()?1:-1)*bd.offsetWidth/32:0));
  endDrag();
  if(moved){if(!tryMove(d.i,i,true))draw()}
  else if(d.own){if(d.was){sel=-1;draw()}}
@@ -359,7 +369,7 @@ bd.onpointerup=e=>{
 };
 bd.onpointercancel=()=>{endDrag();draw()};
 function newGame(){
- endDrag();game++;me=$('color').value;hist=[{s:start(),m:null}];log=[];sel=-1;last=hint=null;busy=false;over='';started=false;
+ endDrag();game++;wasTwo=two();document.body.classList.toggle('two',wasTwo);me=wasTwo?'w':$('color').value;hist=[{s:start(),m:null}];log=[];sel=-1;last=hint=null;busy=false;over='';started=false;
  $('promo').style.display='none';wood();draw();
 }
 $('again').onclick=newGame;
@@ -369,7 +379,7 @@ $('new').onclick=$('color').onchange=newGame;
 $('undo').onclick=()=>{
  const min=me=='w'?1:2;if(!started||hist.length<=min)return;
  endDrag();game++;busy=false;
- do{hist.pop();log.pop()}while(hist.length>min&&cur().t!=me);
+ do{hist.pop();log.pop()}while(hist.length>min&&!two()&&cur().t!=me);
  last=hist[hist.length-1].m;sel=-1;hint=null;over='';$('promo').style.display='none';draw();
 };
 $('hint').onclick=()=>{
