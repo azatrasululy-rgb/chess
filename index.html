@@ -59,6 +59,14 @@ body.full .tray{margin-left:8px;margin-right:8px}
 #board.flip .pc svg,.ghost.rot svg,#promo.rot svg{transform:rotate(180deg)}
 body.two #color{display:none}
 body.two #top{transform:rotate(180deg)}
+body.two h1,body.two #moves{display:none}
+body.two main{display:flex;flex-direction:column;min-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.two #opts{margin-bottom:40px}
+body.two #top{margin-top:auto}
+body.two #bot{margin-bottom:auto}
+#ask{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:#000b}
+#ask div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:340px;text-align:center;font-weight:700}
+#ask #yes{background:#b9813f;color:#140d08;border:0}
 </style>
 </head>
 <body>
@@ -81,6 +89,7 @@ body.two #top{transform:rotate(180deg)}
 <div class="row"><button id="new">Новая игра</button><button id="undo">Отменить ход</button><button id="hint">Подсказка</button></div>
 <div id="moves"></div>
 </main>
+<div id="ask" role="dialog" aria-modal="true" hidden><div>Точно начать новую игру? Текущая партия пропадёт.<div class="row"><button id="no">Нет</button><button id="yes">Да, начать</button></div></div></div>
 <script>
 const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},VAL={p:100,n:320,b:330,r:500,q:900,k:0},RU={k:'Кр',q:'Ф',r:'Л',b:'С',n:'К',p:''};
 const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],D=[[1,1],[1,-1],[-1,1],[-1,-1]],S=[[1,0],[-1,0],[0,1],[0,-1]],A=D.concat(S);
@@ -375,7 +384,10 @@ function newGame(){
 $('again').onclick=newGame;
 $('full').onclick=()=>{$('full').textContent=document.body.classList.toggle('full')?'Обычный вид':'На весь экран';scrollTo(0,0)};
 $('start').onclick=()=>{audio();started=true;draw();botTurn()};
-$('new').onclick=$('color').onchange=newGame;
+$('color').onchange=newGame;
+$('new').onclick=()=>{if(!started||over||hist.length<2){newGame();return}$('ask').style.transform=flipped()?'rotate(180deg)':'';$('ask').hidden=false};
+$('yes').onclick=()=>{$('ask').hidden=true;newGame()};
+$('no').onclick=()=>{$('ask').hidden=true};
 $('undo').onclick=()=>{
  const min=me=='w'?1:2;if(!started||hist.length<=min)return;
  endDrag();game++;busy=false;
